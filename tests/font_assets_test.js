@@ -1,0 +1,11 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const css = fs.readFileSync('assets/css/fonts.css','utf8');
+assert.match(css, /font-family:\s*"Vazirmatn"/);
+assert.match(css, /font-weight:\s*100 900/);
+assert.equal(fs.readFileSync('assets/fonts/Vazirmatn-Variable.woff2').subarray(0,4).toString(), 'wOF2');
+assert.match(fs.readFileSync('assets/fonts/OFL.txt','utf8'), /SIL OPEN FONT LICENSE/);
+assert.match(fs.readFileSync('assets/css/app.css','utf8'), /@import url\("fonts.css"\)/);
+assert.match(fs.readFileSync('export.php','utf8'), /assets\/css\/fonts.css/);
+assert.match(fs.readFileSync('offline.html','utf8'), /assets\/css\/fonts.css/);
+console.log('Local Vazirmatn variable font, license and page integration: OK');
