@@ -313,7 +313,9 @@ final class PersianVoiceParser
         }
 
         // ۶. تشخیص کارمند مسئول تسک
-        $assigneeResult = self::extractAssignee($text, $users, $defaultUserId);
+        // نام طرف تماس، مسئول انجام کار نیست؛ اما باید در موضوع حفظ شود.
+        $assigneeText = preg_replace('/(?<![\p{L}])(?:تماس|زنگ)\s+با\s+(?:(?:آقای|اقای|خانم|مهندس|دکتر)\s+)?[\p{L}\x{200C}]+(?:\s+(?!(?:برای|به|مسئول|توسط|فردا|امروز|ساعت|درباره|جهت|و)(?![\p{L}]))[\p{L}\x{200C}]+)?/u', ' ', $text) ?? $text;
+        $assigneeResult = self::extractAssignee($assigneeText, $users, $defaultUserId);
         foreach ($assigneeResult['matched_phrases'] as $phrase) {
             if ($phrase !== '') {
                 $working = str_replace($phrase, ' ', $working);
@@ -339,7 +341,7 @@ final class PersianVoiceParser
         $knownNames = [];
         foreach ($users as $u) {
             $fn = trim((string) ($u['full_name'] ?? ''));
-            if ($fn !== '' && mb_strpos($text, $fn) !== false) {
+            if ($fn !== '' && mb_strpos($assigneeText, $fn) !== false) {
                 $knownNames[] = $fn;
             }
         }
@@ -1157,19 +1159,9 @@ final class PersianVoiceParser
             return '';
         }
 
-        // در حالت آفلاین فقط مرزهای صریح توضیح را جدا می‌کنیم؛ حدس معنایی
-        // یا بریدن تعداد ثابتی کلمه ممکن است موضوع اصلی را از بین ببرد.
-        $t = self::compactTitle($t);
+        // اصلاح صرفاً ظاهری لقب در مخاطب تماس؛ نام و بقیه جزئیات حفظ می‌شوند.
+        $t = preg_replace('/((?:تماس|زنگ)\s+با)\s+(?:آقای|اقای)\s+(?=[\p{L}])/u', '$1 ', $t) ?? $t;
         return mb_substr($t, 0, 180, 'UTF-8');
-    }
-
-    private static function compactTitle(string $title): string
-    {
-        if (preg_match('/^(.+?)[،,؛;]\s*(?:توضیحات?\s*[:：]|شامل\s+|جزئیات\s*[:：]|یعنی\s+)/u', $title, $match)) {
-            $candidate = self::polishTitle($match[1]);
-            if (mb_strlen($candidate, 'UTF-8') >= 3) return $candidate;
-        }
-        return $title;
     }
 
     /**
